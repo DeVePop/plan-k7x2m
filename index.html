@@ -15,6 +15,16 @@
 <style>
 :root{--bg:#0e1013;--card:#171a20;--line:#262b34;--txt:#eef1f5;--mut:#8c95a3;--acc:#c8f23c;--accd:#1a2205;--ok:#2fd27a;--bad:#ff8a8a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,input,select,textarea,summary{touch-action:manipulation}
+button{-webkit-appearance:none;appearance:none}
+body{overscroll-behavior-y:none}
+#ios{max-width:600px;margin:8px auto 0;padding:0 14px}
+#ios div{background:var(--accd);border:1px solid #3b4a0c;color:var(--acc);border-radius:14px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:center}
+#ios div span{flex:1}
+#ios button{min-height:44px;min-width:44px;border:0;border-radius:10px;background:#111;color:var(--acc);font:inherit;font-weight:700;cursor:pointer}
+@keyframes ring{0%,100%{background:var(--acc)}50%{background:#fff}}
+#timer.ring{animation:ring .7s ease-in-out 6}
 html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.35}
 body{padding-top:env(safe-area-inset-top)}
 header{padding:14px 16px 4px;max-width:600px;margin:0 auto}
@@ -64,7 +74,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
 .chk{width:52px;height:48px;border-radius:12px;border:2px solid var(--line);background:#0e1013;color:var(--mut);font-size:20px;font-weight:800;cursor:pointer}
 .chk[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#06210f}
 .tools{display:flex;gap:8px;margin-top:10px;align-items:center}
-.note{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:#0e1013;padding:0 12px;font-size:14px;min-width:0}
+.note{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:#0e1013;padding:0 12px;font-size:16px;min-width:0}
 .mini{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--line);background:#0e1013;color:var(--txt);font:inherit;font-size:18px;cursor:pointer}
 .btn{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-size:15px;font-weight:700;cursor:pointer;padding:8px 14px;width:100%}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#111}
@@ -75,7 +85,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
 .field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
 .field label{font-size:13px;color:var(--mut)}
 .field input,.field select{height:48px;border-radius:12px;border:1px solid var(--line);background:#0e1013;padding:0 12px;font-size:16px;width:100%}
-textarea{width:100%;min-height:260px;border-radius:12px;border:1px solid var(--line);background:#0e1013;padding:10px 12px;font-size:14px;line-height:1.5;font-family:ui-monospace,Consolas,monospace}
+textarea{width:100%;min-height:260px;border-radius:12px;border:1px solid var(--line);background:#0e1013;padding:10px 12px;font-size:16px;line-height:1.5;font-family:ui-monospace,Consolas,monospace}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
 .stat b{display:block;font-size:22px;letter-spacing:-.01em}
@@ -100,6 +110,7 @@ textarea{width:100%;min-height:260px;border-radius:12px;border:1px solid var(--l
 </head>
 <body>
 <header><h1 id="hTitle">Trening</h1><p id="hSub"></p></header>
+<div id="ios" hidden></div>
 <main id="view"></main>
 <div id="timer" hidden><div class="tt" id="tTime">0:00</div><div class="tl" id="tLabel"></div><button type="button" id="tPlus">+15 s</button><button type="button" id="tClose">Zatvori</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -232,7 +243,7 @@ let T=null,tInt=null,AC=null;
 function beep(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.3)}catch(e){}}
 function startTimer(sec,label){
   try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
-  T={end:Date.now()+sec*1000,label,fired:false};tick();clearInterval(tInt);tInt=setInterval(tick,250);
+  T={end:Date.now()+sec*1000,label,fired:false};$("#timer").classList.remove("ring");tick();clearInterval(tInt);tInt=setInterval(tick,250);
 }
 function tick(){
   const bar=$("#timer");
@@ -240,14 +251,27 @@ function tick(){
   bar.hidden=false;
   const left=Math.ceil((T.end-Date.now())/1000);
   if(left<=0){
-    if(!T.fired){T.fired=true;beep();try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}}
+    if(!T.fired){T.fired=true;bar.classList.add("ring");beep();try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}}
     $("#tTime").textContent="GO!";$("#tLabel").textContent="Pauza gotova";
   }else{
     $("#tTime").textContent=Math.floor(left/60)+":"+pad(left%60);$("#tLabel").textContent="Pauza: "+T.label;
   }
 }
-$("#tPlus").onclick=()=>{if(!T)return;T.end=Math.max(T.end,Date.now())+15000;T.fired=false;tick()};
-$("#tClose").onclick=()=>{T=null;tick()};
+$("#tPlus").onclick=()=>{if(!T)return;T.end=Math.max(T.end,Date.now())+15000;T.fired=false;$("#timer").classList.remove("ring");tick()};
+$("#tClose").onclick=()=>{T=null;$("#timer").classList.remove("ring");tick()};
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&T)tick()});
+
+/* ---------- iPhone: savjet za instalaciju ---------- */
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const isStandalone=()=>navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+function iosBanner(){
+  const box=$("#ios");box.replaceChildren();box.hidden=true;
+  let dismissed=false;try{dismissed=localStorage.getItem("trening-ios-hint")==="1"}catch(e){}
+  if(!isIOS()||isStandalone()||dismissed)return;
+  box.hidden=false;
+  box.append(h("div",null,h("span",null,"Za instalaciju u Safariju: dugme Dijeli (kvadrat sa strelicom), pa „Dodaj na početni ekran“. Poslije toga koristi samo ikonicu."),
+    h("button",{type:"button","aria-label":"Zatvori savjet",onclick:()=>{try{localStorage.setItem("trening-ios-hint","1")}catch(e){}box.hidden=true}},"✕")));
+}
 
 /* ---------- ekran ostaje upaljen na treningu ---------- */
 let WL=null;
@@ -512,14 +536,15 @@ function viewMore(){
   const file=h("input",{type:"file",accept:".json,application/json",hidden:true,onchange:async()=>{const f=file.files[0];if(!f)return;const t=await f.text();if(importData(t))render();file.value=""}});
   v.append(h("div",{class:"card"},
     h("div",{class:"muted",style:"margin-bottom:10px"},"Podaci su samo u ovom telefonu. Napravi backup bar jednom sedmično."),
-    h("button",{type:"button",class:"btn pri",onclick:()=>doExport(true)},"Pošalji / snimi backup fajl"),
-    h("button",{type:"button",class:"btn",onclick:()=>doExport(false)},"Snimi fajl u Preuzimanja"),
+    h("button",{type:"button",class:"btn pri",onclick:()=>doExport(true)},isIOS()?"Pošalji / snimi backup (Dijeli → Sačuvaj u Fajlove)":"Pošalji / snimi backup fajl"),
+    isIOS()?null:h("button",{type:"button",class:"btn",onclick:()=>doExport(false)},"Snimi fajl u Preuzimanja"),
     h("button",{type:"button",class:"btn",onclick:()=>copyText(summaryText(),"Sažetak napretka kopiran")},"Kopiraj sažetak napretka (za slanje)"),
     h("button",{type:"button",class:"btn",onclick:()=>file.click()},"Uvezi backup fajl"),file,
     h("div",{class:"field",style:"margin-top:10px"},paste),
     h("button",{type:"button",class:"btn",onclick:()=>{if(importData(paste.value))render()}},"Uvezi zalijepljeni tekst")));
   v.append(h("h2",null,"Instalacija"),h("div",{class:"card muted"},
-    "Android (Chrome): tri tačkice gore desno → „Instaliraj aplikaciju“ ili „Dodaj na početni ekran“. iPhone (Safari): dugme za dijeljenje → „Dodaj na početni ekran“. Poslije prvog otvaranja radi i bez interneta."));
+    "Android (Chrome): tri tačkice gore desno → „Instaliraj aplikaciju“ ili „Dodaj na početni ekran“. iPhone (Safari): dugme Dijeli → „Dodaj na početni ekran“. Poslije prvog otvaranja radi i bez interneta.",
+    h("p",{class:"muted",style:"margin:10px 0 0"},"iPhone: aplikacija sa ikonice ima svoju memoriju, odvojenu od Safarija. Zato prvo instaliraj, pa upiši podatke samo kroz ikonicu. Zvuk pauze ne radi kad je telefon na nečujno, a vibracije na iPhoneu nema, pa traka pauze zatreperi kad istekne. Tajmer ostaje tačan i kad zaključaš ekran, ali te tada ne upozori.")));
   v.append(h("h2",null,"Opasna zona"),armBtn("Obriši sve podatke","Dodirni opet: briše SVE treninge i težinu",()=>{localStorage.removeItem(KEY);S=fresh();PLAN=parsePlan(S.planText);toast("Sve obrisano");render();head()}));
   return v;
 }
@@ -538,6 +563,7 @@ function render(){
   head();wake();
 }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{S.ui.tab=b.dataset.tab;save();render();window.scrollTo(0,0)});
+iosBanner();
 render();
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 </script>
