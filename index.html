@@ -216,9 +216,24 @@ function parsePlan(t){
 
 /* ---------- stanje ---------- */
 const KEY="trening-app-v1";
-function fresh(){return{v:1,name:"",planText:DEFAULT_PLAN,rest:90,sessions:[],body:[],cardio:[],drafts:{},ui:{tab:"train",day:0,ex:""}}}
-function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.v===1)return Object.assign(fresh(),r)}catch(e){}return fresh()}
+const PLAN_VER=3,APP_VER=4;
+function fresh(){return{v:1,name:"",planText:DEFAULT_PLAN,planVer:PLAN_VER,planEdited:false,rest:90,sessions:[],body:[],cardio:[],drafts:{},ui:{tab:"train",day:0,ex:""}}}
+function load(){
+  try{
+    const r=JSON.parse(localStorage.getItem(KEY));
+    if(r&&r.v===1){
+      const o=Object.assign(fresh(),r);
+      // podaci snimljeni prije verzije plana nemaju ta polja: ne smiju naslijediti nove zadane vrijednosti
+      if(r.planVer===undefined)o.planVer=0;
+      if(r.planEdited===undefined)o.planEdited=false;
+      return o;
+    }
+  }catch(e){}
+  return fresh();
+}
 let S=load();
+// Ako korisnik nije sam mijenjao plan, a izašao je novi početni plan, uzmi novi (istorija se ne dira).
+if(!S.planEdited&&S.planVer!==PLAN_VER){S.planText=DEFAULT_PLAN;S.planVer=PLAN_VER;S.drafts={};save()}
 let PLAN=parsePlan(S.planText);
 if(!PLAN.length){S.planText=DEFAULT_PLAN;PLAN=parsePlan(S.planText)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Ne mogu da snimim podatke u telefon!")}}
@@ -502,7 +517,7 @@ function importData(text){
   S.body.sort((a,b)=>a.date.localeCompare(b.date));
   const hc=new Set(S.cardio.map(c=>c.id));
   (Array.isArray(o.cardio)?o.cardio:[]).forEach(c=>{if(c&&typeof c.date==="string"&&!hc.has(c.id))S.cardio.push({id:String(c.id||uid()),date:c.date,min:Math.round(num(c.min))})});
-  if(typeof o.planText==="string"&&parsePlan(o.planText).length){S.planText=o.planText;PLAN=parsePlan(S.planText)}
+  if(typeof o.planText==="string"&&parsePlan(o.planText).length){S.planText=o.planText;S.planEdited=true;S.planVer=PLAN_VER;PLAN=parsePlan(S.planText)}
   if(typeof o.name==="string")S.name=o.name;
   if(o.rest>=15&&o.rest<=600)S.rest=Math.round(o.rest);
   save();toast("Uvezeno: "+add+" novih treninga");return true;
@@ -545,8 +560,8 @@ function viewMore(){
   v.append(h("div",{class:"card"},
     h("div",{class:"muted",style:"margin-bottom:8px"},"Dan počinje sa # i nazivom (poslije | može opis). Svaka vježba je u jednom redu: Naziv | serije | ponavljanja | pauza u sekundama (neobavezno)."),
     ta,
-    h("button",{type:"button",class:"btn pri",style:"margin-top:8px",onclick:()=>{const p=parsePlan(ta.value);if(!p.length){toast("Plan nije ispravan: treba bar jedan dan sa vježbom.");return}S.planText=ta.value;PLAN=p;S.ui.day=0;save();toast("Plan sačuvan ("+p.length+" dana)");render()}},"Sačuvaj plan"),
-    armBtn("Vrati početni plan","Dodirni opet da vratiš početni plan",()=>{S.planText=DEFAULT_PLAN;PLAN=parsePlan(S.planText);S.ui.day=0;save();toast("Vraćen početni plan");render()})));
+    h("button",{type:"button",class:"btn pri",style:"margin-top:8px",onclick:()=>{const p=parsePlan(ta.value);if(!p.length){toast("Plan nije ispravan: treba bar jedan dan sa vježbom.");return}S.planText=ta.value;S.planEdited=true;S.planVer=PLAN_VER;PLAN=p;S.ui.day=0;save();toast("Plan sačuvan ("+p.length+" dana)");render()}},"Sačuvaj plan"),
+    armBtn("Vrati početni plan","Dodirni opet da vratiš početni plan",()=>{S.planText=DEFAULT_PLAN;S.planEdited=false;S.planVer=PLAN_VER;PLAN=parsePlan(S.planText);S.ui.day=0;save();toast("Vraćen početni plan");render()})));
   v.append(h("h2",null,"Backup i slanje napretka"));
   const paste=h("textarea",{style:"min-height:90px",placeholder:"Ovdje zalijepi sadržaj backup fajla ako nemaš fajl","aria-label":"Zalijepi backup"});
   const file=h("input",{type:"file",accept:".json,application/json",hidden:true,onchange:async()=>{const f=file.files[0];if(!f)return;const t=await f.text();if(importData(t))render();file.value=""}});
@@ -561,7 +576,7 @@ function viewMore(){
   v.append(h("h2",null,"Instalacija"),h("div",{class:"card muted"},
     "Android (Chrome): tri tačkice gore desno → „Instaliraj aplikaciju“ ili „Dodaj na početni ekran“. iPhone (Safari): dugme Dijeli → „Dodaj na početni ekran“. Poslije prvog otvaranja radi i bez interneta.",
     h("p",{class:"muted",style:"margin:10px 0 0"},"iPhone: aplikacija sa ikonice ima svoju memoriju, odvojenu od Safarija. Zato prvo instaliraj, pa upiši podatke samo kroz ikonicu. Zvuk pauze ne radi kad je telefon na nečujno, a vibracije na iPhoneu nema, pa traka pauze zatreperi kad istekne. Tajmer ostaje tačan i kad zaključaš ekran, ali te tada ne upozori.")));
-  v.append(h("h2",null,"Opasna zona"),armBtn("Obriši sve podatke","Dodirni opet: briše SVE treninge i težinu",()=>{localStorage.removeItem(KEY);S=fresh();PLAN=parsePlan(S.planText);toast("Sve obrisano");render();head()}));
+  v.append(h("p",{class:"muted",style:"text-align:center;margin-top:18px"},"Verzija aplikacije "+APP_VER+" · plan v"+PLAN_VER),h("h2",null,"Opasna zona"),armBtn("Obriši sve podatke","Dodirni opet: briše SVE treninge i težinu",()=>{localStorage.removeItem(KEY);S=fresh();PLAN=parsePlan(S.planText);toast("Sve obrisano");render();head()}));
   return v;
 }
 
