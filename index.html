@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trening</title>
+<meta name="theme-color" content="#0e1013">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trening">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#0e1013;--card:#171a20;--line:#262b34;--txt:#eef1f5;--mut:#8c95a3;--acc:#c8f23c;--accd:#1a2205;--ok:#2fd27a;--bad:#ff8a8a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.35}
+body{padding-top:env(safe-area-inset-top)}
+header{padding:14px 16px 4px;max-width:600px;margin:0 auto}
+header h1{margin:0;font-size:20px;letter-spacing:-.01em}
+header p{margin:2px 0 0;color:var(--mut);font-size:13px}
+main{max-width:600px;margin:0 auto;padding:8px 14px calc(150px + env(safe-area-inset-bottom))}
+h2{font-size:16px;margin:22px 0 8px}
+h3{font-size:13px;color:var(--mut);margin:18px 0 6px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.muted{color:var(--mut);font-size:13px}
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;background:#12151a;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav button{flex:1;min-height:60px;background:none;border:0;color:var(--mut);font:inherit;font-size:12px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button span{font-size:20px;line-height:1}
+nav button[aria-current=page]{color:var(--acc)}
+/* timer */
+#timer{position:fixed;left:10px;right:10px;bottom:calc(68px + env(safe-area-inset-bottom));max-width:580px;margin:0 auto;background:var(--acc);color:#111;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;z-index:30;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#timer[hidden]{display:none}
+#timer .tt{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;min-width:84px}
+#timer .tl{flex:1;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#timer button{min-height:44px;border-radius:12px;border:0;background:#111;color:var(--acc);font:inherit;font-weight:700;padding:0 12px;cursor:pointer}
+/* toast */
+#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#111;border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;z-index:40;max-width:90%;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+/* chips */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none;position:sticky;top:env(safe-area-inset-top);background:var(--bg);z-index:5}
+.chips::-webkit-scrollbar{display:none}
+.chip{position:relative;flex:0 0 auto;min-height:48px;padding:6px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer}
+.chip small{display:block;font-weight:500;font-size:11px;color:var(--mut)}
+.chip.on{background:var(--acc);color:#111;border-color:var(--acc)}
+.chip.on small{color:#3b4a0c}
+.dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:2px 0 14px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+/* exercise */
+.ex{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.ex.done{border-color:var(--ok)}
+.ex .name{font-size:17px;font-weight:700}
+.ex .meta{color:var(--mut);font-size:13px;margin-top:2px}
+.ex .last{color:var(--acc);font-size:12px;margin-top:4px}
+.srow{display:grid;grid-template-columns:28px 1fr 1fr 52px;gap:8px;align-items:center;margin-top:8px}
+.srow .n{color:var(--mut);font-weight:700;text-align:center}
+.srow label{display:block;position:relative}
+.srow label span{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:12px;pointer-events:none}
+input,select,textarea{font:inherit;color:var(--txt)}
+.num{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:#0e1013;font-size:17px;text-align:center;padding:0 22px 0 6px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
+.chk{width:52px;height:48px;border-radius:12px;border:2px solid var(--line);background:#0e1013;color:var(--mut);font-size:20px;font-weight:800;cursor:pointer}
+.chk[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#06210f}
+.tools{display:flex;gap:8px;margin-top:10px;align-items:center}
+.note{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:#0e1013;padding:0 12px;font-size:14px;min-width:0}
+.mini{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--line);background:#0e1013;color:var(--txt);font:inherit;font-size:18px;cursor:pointer}
+.btn{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-size:15px;font-weight:700;cursor:pointer;padding:8px 14px;width:100%}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#111}
+.btn.arm{background:#3a1717;border-color:#8a2c2c;color:var(--bad)}
+.btn+.btn{margin-top:8px}
+.row2{display:flex;gap:8px}.row2 .btn{margin-top:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field label{font-size:13px;color:var(--mut)}
+.field input,.field select{height:48px;border-radius:12px;border:1px solid var(--line);background:#0e1013;padding:0 12px;font-size:16px;width:100%}
+textarea{width:100%;min-height:260px;border-radius:12px;border:1px solid var(--line);background:#0e1013;padding:10px 12px;font-size:14px;line-height:1.5;font-family:ui-monospace,Consolas,monospace}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:22px;letter-spacing:-.01em}
+.stat span{font-size:12px;color:var(--mut)}
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--mut);font-size:10px}
+.weeks{display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:6px}
+.weeks div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--mut)}
+.weeks i{display:block;width:100%;background:var(--acc);border-radius:6px 6px 0 0;min-height:3px}
+.hist{border-top:1px solid var(--line);padding:10px 0}
+.hist:first-child{border-top:0}
+.hist summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:8px;min-height:36px;align-items:center}
+.hist summary::-webkit-details-marker{display:none}
+.hist .d{font-size:13px;color:var(--mut);margin:6px 0 0}
+.del{min-height:44px;margin-top:8px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--mut);font:inherit;cursor:pointer;padding:0 14px}
+.del.arm{background:#3a1717;border-color:#8a2c2c;color:var(--bad)}
+.pr{color:var(--acc);font-weight:700}
+.empty{color:var(--mut);text-align:center;padding:28px 10px;border:1px dashed var(--line);border-radius:16px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.bar i,#toast{transition:none}}
+</style>
+</head>
+<body>
+<header><h1 id="hTitle">Trening</h1><p id="hSub"></p></header>
+<main id="view"></main>
+<div id="timer" hidden><div class="tt" id="tTime">0:00</div><div class="tl" id="tLabel"></div><button type="button" id="tPlus">+15 s</button><button type="button" id="tClose">Zatvori</button></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<nav aria-label="Glavni meni">
+  <button type="button" data-tab="train"><span>🏋️</span>Trening</button>
+  <button type="button" data-tab="prog"><span>📈</span>Napredak</button>
+  <button type="button" data-tab="body"><span>⚖️</span>Težina</button>
+  <button type="button" data-tab="more"><span>⚙️</span>Više</button>
+</nav>
+
+<script>
+"use strict";
+/* ---------- osnove ---------- */
+const NS="http://www.w3.org/2000/svg";
+const $=(s,r=document)=>r.querySelector(s);
+function h(tag,props,...kids){
+  const e=document.createElement(tag);
+  if(props)for(const k in props){const v=props[k];
+    if(v==null||v===false)continue;
+    if(k==="class")e.className=v;
+    else if(k==="text")e.textContent=v;
+    else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);
+    else e.setAttribute(k,v===true?"":v);}
+  for(const kid of kids.flat()){if(kid==null||kid===false)continue;e.append(kid.nodeType?kid:document.createTextNode(String(kid)))}
+  return e;
+}
+function sv(tag,attrs,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e}
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>ymd(new Date());
+const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:0};
+const fmtDate=s=>{const p=s.split("-");return p[2]+"."+p[1]+"."};
+const fmtNum=n=>{const r=Math.round(n*10)/10;return String(r).replace(".",",")};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function monday(s){const d=new Date(s+"T12:00:00");d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)}
+function slug(s){return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"dj").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"x"}
+
+/* ---------- podrazumijevani plan ---------- */
+const DEFAULT_PLAN=`# Ponedjeljak | Grudi A + triceps
+Bench press (srednje grudi) | 4 | 6-8 | 150
+Kosi potisak bučicama (gornje grudi) | 3 | 8-10 | 120
+Propadanja na razboju, nagnut naprijed (donje grudi) | 3 | 8-12 | 120
+Razvlačenje na sajlama odozdo nagore | 3 | 12-15 | 75
+Triceps sajla | 3 | 12 | 75
+
+# Utorak | Leđa + biceps
+Lat mašina | 3 | 8-12 | 120
+Veslanje na sajli | 3 | 8-10 | 120
+Veslanje bučicom | 3 | 10 po strani | 90
+Predručenje (zadnja ramena) | 3 | 15 | 60
+Biceps pregib | 2 | 12 | 75
+Hammer pregib | 2 | 12 | 75
+
+# Četvrtak | Noge + stomak
+Čučanj sa tegom | 4 | 6-10 | 180
+Rumunsko mrtvo dizanje | 3 | 8-10 | 150
+Leg press | 3 | 10-12 | 120
+Iskorak sa bučicama | 3 | 10 po nozi | 90
+Šut mašina | 2 | 12-15 | 75
+Listovi | 3 | 15 | 60
+Podizanje koljena na razboju | 3 | 12 | 60
+Plank | 3 | 45 s | 60
+
+# Petak | Grudi B + leđa + ramena
+Kosi bench šipkom (gornje grudi) | 3 | 8-10 | 120
+Chest press sjedeći (srednje grudi) | 3 | 10-12 | 90
+Razvlačenje na sajlama odozgo nadolje (donje grudi) | 3 | 12-15 | 75
+Letenje bučicama ili pec deck (unutrašnje grudi) | 3 | 12-15 | 75
+Zgibovi | 3 | koliko možeš | 120
+Odručenje bučicama | 3 | 12-15 | 60
+Triceps ravna šipka | 2 | 12 | 75
+`;
+
+function parsePlan(t){
+  const days=[];let cur=null;const used={};
+  for(const raw of String(t).split(/\r?\n/)){
+    const line=raw.trim();if(!line)continue;
+    if(line[0]==="#"){const p=line.replace(/^#+\s*/,"").split("|").map(s=>s.trim());
+      cur={id:"d"+days.length,name:p[0]||"Dan "+(days.length+1),sub:p[1]||"",ex:[]};days.push(cur);continue}
+    if(!cur){cur={id:"d0",name:"Trening",sub:"",ex:[]};days.push(cur)}
+    const p=line.split("|").map(s=>s.trim());
+    let id=slug(p[0]);if(used[id]){used[id]++;id+="-"+used[id]}else used[id]=1;
+    cur.ex.push({id,name:p[0],sets:Math.max(1,Math.min(10,parseInt(p[1])||3)),reps:p[2]||"",rest:parseInt(p[3])||0});
+  }
+  return days.filter(d=>d.ex.length);
+}
+
+/* ---------- stanje ---------- */
+const KEY="trening-app-v1";
+function fresh(){return{v:1,name:"",planText:DEFAULT_PLAN,rest:90,sessions:[],body:[],cardio:[],drafts:{},ui:{tab:"train",day:0,ex:""}}}
+function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.v===1)return Object.assign(fresh(),r)}catch(e){}return fresh()}
+let S=load();
+let PLAN=parsePlan(S.planText);
+if(!PLAN.length){S.planText=DEFAULT_PLAN;PLAN=parsePlan(S.planText)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Ne mogu da snimim podatke u telefon!")}}
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),3200)}
+function armBtn(label,armedLabel,fn,cls){
+  let armed=false,tm;
+  const b=h("button",{type:"button",class:cls||"btn"},label);
+  b.onclick=()=>{
+    if(!armed){armed=true;b.classList.add("arm");b.textContent=armedLabel;tm=setTimeout(()=>{armed=false;b.classList.remove("arm");b.textContent=label},4000);return}
+    clearTimeout(tm);armed=false;b.classList.remove("arm");b.textContent=label;fn();
+  };
+  return b;
+}
+
+/* ---------- podaci o treninzima ---------- */
+function sortSessions(){S.sessions.sort((a,b)=>(a.date+String(a.ts||0).padStart(15,"0")).localeCompare(b.date+String(b.ts||0).padStart(15,"0")))}
+function lastFor(exId){
+  for(let i=S.sessions.length-1;i>=0;i--){
+    const e=S.sessions[i].ex.find(x=>x.id===exId);
+    if(e&&e.sets.length)return{date:S.sessions[i].date,sets:e.sets};
+  }
+  return null;
+}
+function bestKg(exId){let b=0;S.sessions.forEach(s=>s.ex.forEach(e=>{if(e.id===exId)e.sets.forEach(x=>{if(x.kg>b)b=x.kg})}));return b}
+function exNames(){const m={};S.sessions.forEach(s=>s.ex.forEach(e=>{if(e.sets.length)m[e.id]=e.name}));return m}
+function getDraft(day){
+  let d=S.drafts[day.id];
+  if(!d)d={start:Date.now(),ex:{}};
+  day.ex.forEach(e=>{
+    if(!d.ex[e.id])d.ex[e.id]={sets:Array.from({length:e.sets},()=>({kg:"",reps:"",done:false})),note:""};
+  });
+  return d;
+}
+function commit(day,d){S.drafts[day.id]=d;save()}
+
+/* ---------- štoperica za pauzu ---------- */
+let T=null,tInt=null,AC=null;
+function beep(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.3)}catch(e){}}
+function startTimer(sec,label){
+  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
+  T={end:Date.now()+sec*1000,label,fired:false};tick();clearInterval(tInt);tInt=setInterval(tick,250);
+}
+function tick(){
+  const bar=$("#timer");
+  if(!T){bar.hidden=true;clearInterval(tInt);return}
+  bar.hidden=false;
+  const left=Math.ceil((T.end-Date.now())/1000);
+  if(left<=0){
+    if(!T.fired){T.fired=true;beep();try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}}
+    $("#tTime").textContent="GO!";$("#tLabel").textContent="Pauza gotova";
+  }else{
+    $("#tTime").textContent=Math.floor(left/60)+":"+pad(left%60);$("#tLabel").textContent="Pauza: "+T.label;
+  }
+}
+$("#tPlus").onclick=()=>{if(!T)return;T.end=Math.max(T.end,Date.now())+15000;T.fired=false;tick()};
+$("#tClose").onclick=()=>{T=null;tick()};
+
+/* ---------- ekran ostaje upaljen na treningu ---------- */
+let WL=null;
+async function wake(){
+  try{
+    if(S.ui.tab==="train"&&"wakeLock"in navigator&&!WL){WL=await navigator.wakeLock.request("screen");WL.addEventListener("release",()=>{WL=null})}
+    else if(S.ui.tab!=="train"&&WL){await WL.release();WL=null}
+  }catch(e){WL=null}
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")wake()});
+
+/* ---------- grafik ---------- */
+function lineChart(pts,opt){
+  opt=opt||{};
+  const W=320,H=170,pl=36,pr=12,pt=14,pb=24;
+  const svg=sv("svg",{viewBox:`0 0 ${W} ${H}`,class:"chart",role:"img","aria-label":opt.label||"Grafik"});
+  if(!pts.length)return svg;
+  let lo=Math.min(...pts.map(p=>p.y)),hi=Math.max(...pts.map(p=>p.y));
+  if(lo===hi){lo-=1;hi+=1}
+  const padv=(hi-lo)*.15;lo-=padv;hi+=padv;
+  const t0=pts[0].t,t1=pts[pts.length-1].t;
+  const X=t=>pl+(t1===t0?(W-pl-pr)/2:(t-t0)/(t1-t0)*(W-pl-pr));
+  const Y=y=>pt+(1-(y-lo)/(hi-lo))*(H-pt-pb);
+  for(let i=0;i<3;i++){
+    const v=lo+(hi-lo)*i/2,y=Y(v);
+    svg.append(sv("line",{x1:pl,x2:W-pr,y1:y,y2:y,stroke:"#262b34","stroke-width":1}));
+    svg.append(sv("text",{x:pl-6,y:y+3,"text-anchor":"end"},fmtNum(v)));
+  }
+  const d=pts.map((p,i)=>(i?"L":"M")+X(p.t).toFixed(1)+" "+Y(p.y).toFixed(1)).join(" ");
+  svg.append(sv("path",{d,fill:"none",stroke:"#c8f23c","stroke-width":2.5,"stroke-linejoin":"round","stroke-linecap":"round"}));
+  pts.forEach(p=>svg.append(sv("circle",{cx:X(p.t),cy:Y(p.y),r:p.pr?5:3.2,fill:p.pr?"#ffffff":"#c8f23c"})));
+  svg.append(sv("text",{x:X(t0),y:H-6,"text-anchor":"start"},pts[0].lbl));
+  if(pts.length>1&&pts[pts.length-1].lbl!==pts[0].lbl)svg.append(sv("text",{x:X(t1),y:H-6,"text-anchor":"end"},pts[pts.length-1].lbl));
+  return svg;
+}
+const T_OF=s=>new Date(s+"T12:00:00").getTime();
+
+/* ---------- ekran: TRENING ---------- */
+function viewTrain(){
+  const v=h("div");
+  if(S.ui.day>=PLAN.length)S.ui.day=0;
+  const day=PLAN[S.ui.day];
+  const chips=h("div",{class:"chips",role:"tablist"});
+  PLAN.forEach((dd,i)=>chips.append(h("button",{type:"button",role:"tab","aria-selected":String(i===S.ui.day),class:"chip"+(i===S.ui.day?" on":""),onclick:()=>{S.ui.day=i;save();render()}},dd.name,h("small",null,dd.sub),S.drafts[dd.id]?h("i",{class:"dot"}):null)));
+  v.append(chips);
+  const fill=h("i");v.append(h("div",{class:"bar","aria-hidden":"true"},fill));
+  const d=getDraft(day);
+  const upd=()=>{let t=0,c=0;day.ex.forEach(e=>d.ex[e.id].sets.forEach(s=>{t++;if(s.done)c++}));fill.style.width=(t?c/t*100:0)+"%";fin.textContent="Završi trening ("+c+" serija)"};
+  day.ex.forEach(e=>v.append(exCard(day,e,d,upd)));
+  const fin=h("button",{type:"button",class:"btn pri",onclick:()=>finish(day,d)},"Završi trening");
+  v.append(fin);
+  if(S.drafts[day.id])v.append(armBtn("Odbaci ovaj nezavršeni trening","Dodirni opet da odbaciš",()=>{delete S.drafts[day.id];save();render()}));
+  upd();
+  // kardio
+  v.append(h("h2",null,"Kardio"));
+  const mins=h("input",{type:"text",inputmode:"numeric",placeholder:"minuta",class:"num","aria-label":"Minuta kardija"});
+  const wk=monday(today());
+  const wmin=S.cardio.filter(c=>monday(c.date)===wk).reduce((a,c)=>a+c.min,0);
+  v.append(h("div",{class:"card"},
+    h("div",{class:"muted"},"Ove sedmice: "+wmin+" min kardija"),
+    h("div",{class:"row2",style:"margin-top:8px"},mins,h("button",{type:"button",class:"btn",onclick:()=>{const m=Math.round(num(mins.value));if(m<=0){toast("Upiši minute.");return}S.cardio.push({id:uid(),date:today(),min:m});save();toast("Kardio zapisan: "+m+" min");render()}},"Zapiši"))));
+  return v;
+}
+function exCard(day,e,d,upd){
+  const x=d.ex[e.id],last=lastFor(e.id);
+  const card=h("div",{class:"ex"});
+  const sync=()=>card.classList.toggle("done",x.sets.length>0&&x.sets.every(s=>s.done));
+  card.append(h("div",{class:"name"},e.name),h("div",{class:"meta"},e.sets+" x "+(e.reps||"-")+" · pauza "+(e.rest||S.rest)+" s"));
+  if(last)card.append(h("div",{class:"last"},"Prošli put ("+fmtDate(last.date)+"): "+last.sets.map(s=>fmtNum(s.kg)+"x"+s.reps).join(", ")));
+  const list=h("div");card.append(list);
+  x.sets.forEach((s,i)=>{
+    const lp=last&&last.sets[Math.min(i,last.sets.length-1)];
+    const kg=h("input",{class:"num",type:"text",inputmode:"decimal",placeholder:lp?fmtNum(lp.kg):"0","aria-label":e.name+", serija "+(i+1)+", kilaža",value:s.kg});
+    const rp=h("input",{class:"num",type:"text",inputmode:"numeric",placeholder:lp?String(lp.reps):"0","aria-label":e.name+", serija "+(i+1)+", ponavljanja",value:s.reps});
+    kg.oninput=()=>{s.kg=kg.value;commit(day,d)};
+    rp.oninput=()=>{s.reps=rp.value;commit(day,d)};
+    const chk=h("button",{type:"button",class:"chk","aria-pressed":String(s.done),"aria-label":e.name+", serija "+(i+1)+" odrađena"},"✓");
+    chk.onclick=()=>{
+      if(!s.done){
+        if(s.kg===""&&lp)s.kg=String(lp.kg);
+        if(s.reps===""&&lp)s.reps=String(lp.reps);
+        kg.value=s.kg;rp.value=s.reps;s.done=true;startTimer(e.rest||S.rest,e.name);
+      }else s.done=false;
+      chk.setAttribute("aria-pressed",String(s.done));commit(day,d);sync();upd();
+    };
+    list.append(h("div",{class:"srow"},h("div",{class:"n"},i+1),h("label",null,kg,h("span",null,"kg")),h("label",null,rp,h("span",null,"pon.")),chk));
+  });
+  const note=h("input",{class:"note",type:"text",placeholder:"Bilješka (npr. zateže rame)","aria-label":"Bilješka za "+e.name,value:x.note});
+  note.oninput=()=>{x.note=note.value;commit(day,d)};
+  card.append(h("div",{class:"tools"},note,
+    h("button",{type:"button",class:"mini","aria-label":"Ukloni posljednju seriju",onclick:()=>{if(x.sets.length>1){x.sets.pop();commit(day,d);render()}}},"−"),
+    h("button",{type:"button",class:"mini","aria-label":"Dodaj seriju",onclick:()=>{if(x.sets.length<10){x.sets.push({kg:"",reps:"",done:false});commit(day,d);render()}}},"+")));
+  sync();return card;
+}
+function finish(day,d){
+  const ex=[],prs=[];let n=0;
+  day.ex.forEach(e=>{
+    const x=d.ex[e.id];if(!x)return;
+    const sets=x.sets.filter(s=>s.done).map(s=>({kg:num(s.kg),reps:Math.round(num(s.reps))}));
+    if(sets.length||x.note){
+      ex.push({id:e.id,name:e.name,sets,note:x.note||""});n+=sets.length;
+      const prev=bestKg(e.id),nb=Math.max(0,...sets.map(s=>s.kg));
+      if(sets.length&&prev>0&&nb>prev)prs.push(e.name+" "+fmtNum(nb)+" kg");
+    }
+  });
+  if(!n){toast("Nijedna serija nije štiklirana.");return}
+  S.sessions.push({id:uid(),ts:Date.now(),date:today(),dayId:day.id,dayName:day.name,sub:day.sub,ex});
+  sortSessions();delete S.drafts[day.id];T=null;tick();save();
+  toast(prs.length?"Sačuvano! 🔥 Novi rekord: "+prs.join(", "):"Trening sačuvan. Bravo!");
+  render();
+}
+
+/* ---------- ekran: NAPREDAK ---------- */
+function viewProg(){
+  const v=h("div");
+  if(!S.sessions.length){v.append(h("div",{class:"empty"},"Još nema odrađenih treninga. Kad završiš prvi, ovdje se pojavi napredak."));return v}
+  // sedmice
+  const wk=monday(today());const weeks=[];
+  for(let i=7;i>=0;i--){const d=new Date(wk+"T12:00:00");d.setDate(d.getDate()-i*7);weeks.push(ymd(d))}
+  const cnt=weeks.map(w=>S.sessions.filter(s=>monday(s.date)===w).length);
+  const mx=Math.max(1,...cnt);
+  v.append(h("h2",null,"Treninga po sedmici"));
+  v.append(h("div",{class:"card"},h("div",{class:"weeks"},weeks.map((w,i)=>h("div",null,cnt[i],h("i",{style:"height:"+Math.round(cnt[i]/mx*60)+"px"}),fmtDate(w))))));
+  // vježba
+  const names=exNames();const ids=Object.keys(names);
+  if(!S.ui.ex||!names[S.ui.ex])S.ui.ex=ids[0];
+  const sel=h("select",{"aria-label":"Izaberi vježbu",onchange:()=>{S.ui.ex=sel.value;save();render()}},ids.map(id=>h("option",{value:id,selected:id===S.ui.ex},names[id])));
+  v.append(h("h2",null,"Napredak po vježbi"),h("div",{class:"field"},sel));
+  const rows=[];S.sessions.forEach(s=>s.ex.forEach(e=>{if(e.id===S.ui.ex&&e.sets.length){let b=e.sets[0];e.sets.forEach(x=>{if(x.kg>b.kg||(x.kg===b.kg&&x.reps>b.reps))b=x});rows.push({date:s.date,best:b,sets:e.sets,note:e.note})}}));
+  let prKg=0;const pts=rows.map(r=>{const isPr=r.best.kg>prKg;if(isPr)prKg=r.best.kg;return{t:T_OF(r.date),y:r.best.kg,lbl:fmtDate(r.date),pr:isPr&&rows.length>1}});
+  const prRow=rows.reduce((a,r)=>!a||r.best.kg>a.best.kg||(r.best.kg===a.best.kg&&r.best.reps>a.best.reps)?r:a,null);
+  const first=rows[0],lastR=rows[rows.length-1];
+  v.append(h("div",{class:"grid2"},
+    h("div",{class:"stat"},h("b",null,fmtNum(prRow.best.kg)+" kg"),h("span",null,"Rekord ("+prRow.best.reps+" pon., "+fmtDate(prRow.date)+")")),
+    h("div",{class:"stat"},h("b",null,(lastR.best.kg-first.best.kg>=0?"+":"")+fmtNum(lastR.best.kg-first.best.kg)+" kg"),h("span",null,"Od prvog treninga"))));
+  v.append(h("div",{class:"card",style:"margin-top:10px"},h("div",{class:"muted"},"Najbolja serija po treningu (bijela tačka = novi rekord)"),lineChart(pts,{label:"Najbolja kilaža po treningu"})));
+  v.append(h("h3",null,"Zadnji treninzi ove vježbe"));
+  rows.slice(-5).reverse().forEach(r=>v.append(h("div",{class:"hist"},h("b",null,fmtDate(r.date)),h("div",{class:"d"},r.sets.map(s=>fmtNum(s.kg)+"x"+s.reps).join(" · ")+(r.note?" — "+r.note:"")))));
+  // istorija
+  v.append(h("h2",null,"Istorija treninga"));
+  const hist=h("div",{class:"card"});
+  S.sessions.slice().reverse().slice(0,40).forEach(s=>{
+    const done=s.ex.reduce((a,e)=>a+e.sets.length,0);
+    const det=h("details",{class:"hist"},h("summary",null,h("span",null,fmtDate(s.date)+" · "+s.dayName),h("span",{class:"muted"},done+" serija")));
+    s.ex.forEach(e=>det.append(h("div",{class:"d"},h("b",null,e.name+": "),e.sets.map(x=>fmtNum(x.kg)+"x"+x.reps).join(", ")+(e.note?" ("+e.note+")":""))));
+    det.append(armBtn("Obriši trening","Dodirni opet da obrišeš",()=>{S.sessions=S.sessions.filter(z=>z.id!==s.id);save();render()},"del"));
+    hist.append(det);
+  });
+  v.append(hist);
+  return v;
+}
+
+/* ---------- ekran: TEŽINA ---------- */
+function viewBody(){
+  const v=h("div");
+  const dt=h("input",{type:"date",value:today(),id:"bd"});
+  const kg=h("input",{type:"text",inputmode:"decimal",placeholder:"npr. 82,4",id:"bk"});
+  const wa=h("input",{type:"text",inputmode:"decimal",placeholder:"neobavezno",id:"bw"});
+  v.append(h("div",{class:"card"},
+    h("div",{class:"field"},h("label",{for:"bd"},"Datum"),dt),
+    h("div",{class:"grid2"},h("div",{class:"field"},h("label",{for:"bk"},"Težina (kg)"),kg),h("div",{class:"field"},h("label",{for:"bw"},"Struk (cm)"),wa)),
+    h("button",{type:"button",class:"btn pri",onclick:()=>{
+      const k=num(kg.value);if(k<20||k>400){toast("Upiši težinu u kg.");return}
+      const w=num(wa.value);const date=dt.value||today();
+      S.body=S.body.filter(b=>b.date!==date);S.body.push({date,kg:k,waist:w>0?w:0});S.body.sort((a,b)=>a.date.localeCompare(b.date));save();toast("Snimljeno: "+fmtNum(k)+" kg");render()}},"Snimi mjerenje"),
+    h("div",{class:"muted",style:"margin-top:8px"},"Savjet: vagaj se ujutro, poslije toaleta, prije doručka, jednom do tri puta sedmično.")));
+  if(!S.body.length){v.append(h("div",{class:"empty"},"Upiši prvo mjerenje, pa će se pojaviti grafik."));return v}
+  const b=S.body,f=b[0],l=b[b.length-1];
+  const lastDay=T_OF(l.date),avg=(a,z)=>{const r=b.filter(x=>T_OF(x.date)>lastDay-z*864e5&&T_OF(x.date)<=lastDay-a*864e5);return r.length?r.reduce((s,x)=>s+x.kg,0)/r.length:null};
+  const a1=avg(0,7),a2=avg(7,14);
+  v.append(h("div",{class:"grid2"},
+    h("div",{class:"stat"},h("b",null,fmtNum(l.kg)+" kg"),h("span",null,"Zadnje ("+fmtDate(l.date)+")")),
+    h("div",{class:"stat"},h("b",null,(l.kg-f.kg>=0?"+":"")+fmtNum(l.kg-f.kg)+" kg"),h("span",null,"Od prvog mjerenja")),
+    h("div",{class:"stat"},h("b",null,a1&&a2?((a1-a2>=0?"+":"")+fmtNum(a1-a2)+" kg"):"-"),h("span",null,"Prosjek 7 dana naspram prethodnih 7")),
+    h("div",{class:"stat"},h("b",null,String(b.length)),h("span",null,"Mjerenja"))));
+  v.append(h("div",{class:"card",style:"margin-top:10px"},h("div",{class:"muted"},"Tjelesna težina (kg)"),lineChart(b.map(x=>({t:T_OF(x.date),y:x.kg,lbl:fmtDate(x.date)})),{label:"Težina kroz vrijeme"})));
+  const ws=b.filter(x=>x.waist>0);
+  if(ws.length>1)v.append(h("div",{class:"card"},h("div",{class:"muted"},"Struk (cm)"),lineChart(ws.map(x=>({t:T_OF(x.date),y:x.waist,lbl:fmtDate(x.date)})),{label:"Struk kroz vrijeme"})));
+  v.append(h("h3",null,"Zadnja mjerenja"));
+  const lst=h("div",{class:"card"});
+  b.slice().reverse().slice(0,10).forEach(x=>lst.append(h("div",{class:"hist"},h("details",null,h("summary",null,h("span",null,fmtDate(x.date)+" · "+fmtNum(x.kg)+" kg"+(x.waist?" · struk "+fmtNum(x.waist)+" cm":""))),armBtn("Obriši mjerenje","Dodirni opet da obrišeš",()=>{S.body=S.body.filter(y=>y.date!==x.date);save();render()},"del")))));
+  v.append(lst);
+  return v;
+}
+
+/* ---------- backup ---------- */
+function exportObj(){return{app:"trening",v:1,exportedAt:new Date().toISOString(),name:S.name,planText:S.planText,rest:S.rest,sessions:S.sessions,body:S.body,cardio:S.cardio}}
+async function doExport(share){
+  const json=JSON.stringify(exportObj(),null,1);
+  const fn="trening-backup-"+today()+".json";
+  const file=new File([json],fn,{type:"application/json"});
+  if(share&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:fn});return}catch(e){if(e&&e.name==="AbortError")return}
+  }
+  const url=URL.createObjectURL(file);
+  const a=h("a",{href:url,download:fn});document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+  toast("Fajl "+fn+" snimljen u Preuzimanja");
+}
+function importData(text){
+  let o;try{o=JSON.parse(text)}catch(e){toast("Ovo nije ispravan backup.");return false}
+  if(!o||o.app!=="trening"||!Array.isArray(o.sessions)){toast("Pogrešan format fajla.");return false}
+  const have=new Set(S.sessions.map(s=>s.id));let add=0;
+  o.sessions.forEach(s=>{
+    if(!s||typeof s.date!=="string"||!Array.isArray(s.ex)||have.has(s.id))return;
+    S.sessions.push({id:String(s.id||uid()),ts:+s.ts||0,date:s.date,dayId:String(s.dayId||""),dayName:String(s.dayName||""),sub:String(s.sub||""),
+      ex:s.ex.map(e=>({id:String(e.id||slug(e.name||"x")),name:String(e.name||""),note:String(e.note||""),sets:(Array.isArray(e.sets)?e.sets:[]).map(x=>({kg:num(x.kg),reps:Math.round(num(x.reps))}))}))});add++;
+  });
+  sortSessions();
+  const hb=new Set(S.body.map(b=>b.date));
+  (Array.isArray(o.body)?o.body:[]).forEach(b=>{if(b&&typeof b.date==="string"&&!hb.has(b.date)&&num(b.kg)>0)S.body.push({date:b.date,kg:num(b.kg),waist:num(b.waist)})});
+  S.body.sort((a,b)=>a.date.localeCompare(b.date));
+  const hc=new Set(S.cardio.map(c=>c.id));
+  (Array.isArray(o.cardio)?o.cardio:[]).forEach(c=>{if(c&&typeof c.date==="string"&&!hc.has(c.id))S.cardio.push({id:String(c.id||uid()),date:c.date,min:Math.round(num(c.min))})});
+  if(typeof o.planText==="string"&&parsePlan(o.planText).length){S.planText=o.planText;PLAN=parsePlan(S.planText)}
+  if(typeof o.name==="string")S.name=o.name;
+  if(o.rest>=15&&o.rest<=600)S.rest=Math.round(o.rest);
+  save();toast("Uvezeno: "+add+" novih treninga");return true;
+}
+function summaryText(){
+  const L=[];const nm=S.name||"Deni";
+  L.push("NAPREDAK - "+nm+" - "+today());
+  const wk4=S.sessions.filter(s=>T_OF(s.date)>Date.now()-28*864e5).length;
+  L.push("Treninga zadnjih 28 dana: "+wk4+" (ukupno "+S.sessions.length+")");
+  const cm=S.cardio.filter(c=>T_OF(c.date)>Date.now()-28*864e5).reduce((a,c)=>a+c.min,0);
+  L.push("Kardio zadnjih 28 dana: "+cm+" min");
+  if(S.body.length){const f=S.body[0],l=S.body[S.body.length-1];L.push("Težina: "+fmtNum(f.kg)+" kg ("+fmtDate(f.date)+") -> "+fmtNum(l.kg)+" kg ("+fmtDate(l.date)+")"+(l.waist?", struk "+fmtNum(l.waist)+" cm":""));
+    L.push("Zadnjih mjerenja: "+S.body.slice(-6).map(b=>fmtDate(b.date)+" "+fmtNum(b.kg)).join(", "))}
+  L.push("");L.push("Vježbe (najbolja serija prvi put -> zadnji put, rekord):");
+  const names=exNames();
+  Object.keys(names).forEach(id=>{
+    const r=[];S.sessions.forEach(s=>s.ex.forEach(e=>{if(e.id===id&&e.sets.length){let b=e.sets[0];e.sets.forEach(x=>{if(x.kg>b.kg||(x.kg===b.kg&&x.reps>b.reps))b=x});r.push({date:s.date,b})}}));
+    if(!r.length)return;const pr=r.reduce((a,x)=>x.b.kg>a.b.kg?x:a);
+    L.push("- "+names[id]+": "+fmtNum(r[0].b.kg)+"x"+r[0].b.reps+" -> "+fmtNum(r[r.length-1].b.kg)+"x"+r[r.length-1].b.reps+" (rekord "+fmtNum(pr.b.kg)+"x"+pr.b.reps+", "+r.length+" treninga)");
+  });
+  return L.join("\n");
+}
+async function copyText(t,okMsg){
+  try{await navigator.clipboard.writeText(t);toast(okMsg)}catch(e){
+    const ta=h("textarea",{style:"position:fixed;opacity:0"},t);document.body.append(ta);ta.select();
+    try{document.execCommand("copy");toast(okMsg)}catch(_){toast("Kopiranje nije uspjelo.")}ta.remove();
+  }
+}
+
+/* ---------- ekran: VIŠE ---------- */
+function viewMore(){
+  const v=h("div");
+  const nm=h("input",{type:"text",value:S.name,placeholder:"npr. Deni",id:"pn",onchange:()=>{S.name=nm.value.trim();save();head()}});
+  const rs=h("input",{type:"text",inputmode:"numeric",value:String(S.rest),id:"pr",onchange:()=>{const n=Math.round(num(rs.value));S.rest=n>=15&&n<=600?n:90;rs.value=S.rest;save()}});
+  v.append(h("h2",null,"Profil"),h("div",{class:"card"},
+    h("div",{class:"field"},h("label",{for:"pn"},"Ime"),nm),
+    h("div",{class:"field"},h("label",{for:"pr"},"Zadana pauza između serija (sekunde)"),rs)));
+  v.append(h("h2",null,"Plan treninga"));
+  const ta=h("textarea",{"aria-label":"Plan treninga",spellcheck:"false"},S.planText);
+  v.append(h("div",{class:"card"},
+    h("div",{class:"muted",style:"margin-bottom:8px"},"Dan počinje sa # i nazivom (poslije | može opis). Svaka vježba je u jednom redu: Naziv | serije | ponavljanja | pauza u sekundama (neobavezno)."),
+    ta,
+    h("button",{type:"button",class:"btn pri",style:"margin-top:8px",onclick:()=>{const p=parsePlan(ta.value);if(!p.length){toast("Plan nije ispravan: treba bar jedan dan sa vježbom.");return}S.planText=ta.value;PLAN=p;S.ui.day=0;save();toast("Plan sačuvan ("+p.length+" dana)");render()}},"Sačuvaj plan"),
+    armBtn("Vrati početni plan","Dodirni opet da vratiš početni plan",()=>{S.planText=DEFAULT_PLAN;PLAN=parsePlan(S.planText);S.ui.day=0;save();toast("Vraćen početni plan");render()})));
+  v.append(h("h2",null,"Backup i slanje napretka"));
+  const paste=h("textarea",{style:"min-height:90px",placeholder:"Ovdje zalijepi sadržaj backup fajla ako nemaš fajl","aria-label":"Zalijepi backup"});
+  const file=h("input",{type:"file",accept:".json,application/json",hidden:true,onchange:async()=>{const f=file.files[0];if(!f)return;const t=await f.text();if(importData(t))render();file.value=""}});
+  v.append(h("div",{class:"card"},
+    h("div",{class:"muted",style:"margin-bottom:10px"},"Podaci su samo u ovom telefonu. Napravi backup bar jednom sedmično."),
+    h("button",{type:"button",class:"btn pri",onclick:()=>doExport(true)},"Pošalji / snimi backup fajl"),
+    h("button",{type:"button",class:"btn",onclick:()=>doExport(false)},"Snimi fajl u Preuzimanja"),
+    h("button",{type:"button",class:"btn",onclick:()=>copyText(summaryText(),"Sažetak napretka kopiran")},"Kopiraj sažetak napretka (za slanje)"),
+    h("button",{type:"button",class:"btn",onclick:()=>file.click()},"Uvezi backup fajl"),file,
+    h("div",{class:"field",style:"margin-top:10px"},paste),
+    h("button",{type:"button",class:"btn",onclick:()=>{if(importData(paste.value))render()}},"Uvezi zalijepljeni tekst")));
+  v.append(h("h2",null,"Instalacija"),h("div",{class:"card muted"},
+    "Android (Chrome): tri tačkice gore desno → „Instaliraj aplikaciju“ ili „Dodaj na početni ekran“. iPhone (Safari): dugme za dijeljenje → „Dodaj na početni ekran“. Poslije prvog otvaranja radi i bez interneta."));
+  v.append(h("h2",null,"Opasna zona"),armBtn("Obriši sve podatke","Dodirni opet: briše SVE treninge i težinu",()=>{localStorage.removeItem(KEY);S=fresh();PLAN=parsePlan(S.planText);toast("Sve obrisano");render();head()}));
+  return v;
+}
+
+/* ---------- glavni ---------- */
+function head(){
+  $("#hTitle").textContent=S.name?"Trening · "+S.name:"Trening";
+  const done=S.sessions.filter(s=>monday(s.date)===monday(today())).length;
+  $("#hSub").textContent="Ove sedmice odrađeno treninga: "+done;
+}
+function render(){
+  const views={train:viewTrain,prog:viewProg,body:viewBody,more:viewMore};
+  if(!views[S.ui.tab])S.ui.tab="train";
+  $("#view").replaceChildren(views[S.ui.tab]());
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===S.ui.tab?"page":"false"));
+  head();wake();
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{S.ui.tab=b.dataset.tab;save();render();window.scrollTo(0,0)});
+render();
+if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+</script>
+</body>
+</html>
