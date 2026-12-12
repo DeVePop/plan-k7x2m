@@ -149,39 +149,55 @@ function monday(s){const d=new Date(s+"T12:00:00");d.setDate(d.getDate()-((d.get
 function slug(s){return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"dj").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"x"}
 
 /* ---------- podrazumijevani plan ---------- */
-const DEFAULT_PLAN=`# Ponedjeljak | Grudi A + triceps
-Bench press (srednje grudi) | 4 | 6-8 | 150
-Kosi potisak bučicama (gornje grudi) | 3 | 8-10 | 120
-Propadanja na razboju, nagnut naprijed (donje grudi) | 3 | 8-12 | 120
-Razvlačenje na sajlama odozdo nagore | 3 | 12-15 | 75
-Triceps sajla | 3 | 12 | 75
+const DEFAULT_PLAN=`# Ponedjeljak | Grudi A + ramena + triceps
+Bench press | 4 | 8-10 | 120
+Kosi potisak bučicama | 3 | 10 | 90
+Razvlačenje na sajlama | 3 | 12 | 75
+Propadanja na razboju, nagnut naprijed (moj predlog: donje grudi) | 3 | 8-12 | 90
+Rameni potisak | 3 | 10 | 90
+Odručenje bučicama (letenje) | 3 | 12-15 | 60
+Predručenje | 2 | 12 | 60
+Triceps sajla | 3 | 12 | 60
+Triceps ravna šipka | 3 | 12 | 60
+Podizanje koljena na razboju | 3 | 12 | 45
+Half bridge | 3 | 15 | 45
+Plank | 3 | 30-45 s | 45
 
 # Utorak | Leđa + biceps
-Lat mašina | 3 | 8-12 | 120
-Veslanje na sajli | 3 | 8-10 | 120
+Lat mašina | 4 | 8-12 | 90
+Veslanje na sajli | 4 | 10 | 90
 Veslanje bučicom | 3 | 10 po strani | 90
-Predručenje (zadnja ramena) | 3 | 15 | 60
-Biceps pregib | 2 | 12 | 75
-Hammer pregib | 2 | 12 | 75
+Zgibovi | 3 | 4-6 ili koliko možeš | 120
+Hiperekstenzija | 4 | 12 | 60
+Mrtvo dizanje | 4 | 12 | 120
+Biceps pregib | 3 | 10-12 | 60
+Hammer pregib | 3 | 10-12 | 60
+Half bridge | 3 | 12-15 | 45
+Bird dog | 3 | 10 po strani | 45
+Plank | 3 | 40 s | 45
 
 # Četvrtak | Noge + stomak
-Čučanj sa tegom | 4 | 6-10 | 180
-Rumunsko mrtvo dizanje | 3 | 8-10 | 150
-Leg press | 3 | 10-12 | 120
-Iskorak sa bučicama | 3 | 10 po nozi | 90
-Šut mašina | 2 | 12-15 | 75
-Listovi | 3 | 15 | 60
-Podizanje koljena na razboju | 3 | 12 | 60
-Plank | 3 | 45 s | 60
+Iskorak (2 tega po 10 kg) | 4 | 12 | 90
+Šut mašina | 4 | 12 | 75
+Čučanj sa tegom | 4 | 12 | 120
+Leg press | 4 | 12 | 120
+Hiperekstenzija | 4 | 12 | 60
+Plank na lopti | 3 | 1 min | 45
+Dohvatanje ramena, jedna pa druga | 3 | 12 | 45
+Spuštanje na laktove i podizanje | 3 | 12 | 45
+Planinar | 3 | 15 | 45
 
-# Petak | Grudi B + leđa + ramena
-Kosi bench šipkom (gornje grudi) | 3 | 8-10 | 120
-Chest press sjedeći (srednje grudi) | 3 | 10-12 | 90
-Razvlačenje na sajlama odozgo nadolje (donje grudi) | 3 | 12-15 | 75
-Letenje bučicama ili pec deck (unutrašnje grudi) | 3 | 12-15 | 75
-Zgibovi | 3 | koliko možeš | 120
-Odručenje bučicama | 3 | 12-15 | 60
-Triceps ravna šipka | 2 | 12 | 75
+# Petak | Grudi B + leđa + biceps
+Kosi bench | 3 | 8-10 | 120
+Lat mašina | 3 | 10 | 90
+Chest press | 3 | 10-12 | 90
+Veslanje | 3 | 10-12 | 90
+Odručenje bučicama (letenje) | 3 | 15 | 60
+Triceps sajla | 3 | 12 | 60
+Biceps pregib | 3 | 12 | 60
+Podizanje koljena na razboju | 3 | 12 | 45
+Half bridge | 3 | 12-15 | 45
+Plank | 3 | 45-60 s | 45
 `;
 
 function parsePlan(t){
